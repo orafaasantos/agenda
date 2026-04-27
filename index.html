@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Produtiva — Comercial</title>
+<style>
+  :root {
+    --bg: #0D1B2A; --bg2: #1B2B4B; --card: #1E3250; --card2: #243a5e;
+    --orange: #F4901B; --blue: #2D6EE8; --green: #059669;
+    --purple: #7C3AED; --cyan: #0891B2; --red: #EF4444;
+    --t1: #F9FAFB; --t2: #CBD5E1; --t3: #64748B;
+    --border: #2D3F5F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--t1); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--orange); }
+  .week-nav { display: flex; align-items: center; gap: 10px; }
+  .week-nav button { background: var(--card); border: 1px solid var(--border); color: var(--t1); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; transition: all .15s; }
+  .week-nav button:hover { background: var(--card2); border-color: var(--orange); }
+  .week-label { font-size: 0.9rem; font-weight: 600; color: var(--t2); min-width: 200px; text-align: center; }
+  .btn-add { background: var(--orange); color: #000; border: none; border-radius: 8px; padding: 8px 18px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+  .btn-add:hover { background: #e07e0a; transform: translateY(-1px); }
+
+  /* CATEGORY LEGEND */
+  .legend { display: flex; gap: 10px; padding: 10px 24px; background: var(--bg2); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--t2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* WEEK GRID */
+  .grid-wrap { overflow-x: auto; padding: 20px 24px; }
+  .week-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; min-width: 700px; }
+  .day-col { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-height: 420px; display: flex; flex-direction: column; }
+  .day-header { padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .day-name { font-size: 0.78rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--t2); }
+  .day-date { font-size: 0.72rem; color: var(--t3); }
+  .day-header.today { background: rgba(244,144,27,0.12); }
+  .day-header.today .day-name { color: var(--orange); }
+  .day-tasks { flex: 1; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .btn-add-task { background: transparent; border: 1px dashed var(--border); color: var(--t3); border-radius: 8px; padding: 7px; font-size: 0.75rem; cursor: pointer; transition: all .15s; width: 100%; text-align: center; margin-top: 4px; }
+  .btn-add-task:hover { border-color: var(--orange); color: var(--orange); background: rgba(244,144,27,0.06); }
+
+  /* TASK CARD */
+  .task { border-radius: 8px; padding: 8px 10px; position: relative; cursor: pointer; transition: transform .12s; border-left: 3px solid transparent; }
+  .task:hover { transform: translateY(-1px); }
+  .task.done { opacity: 0.5; }
+  .task.done .task-title { text-decoration: line-through; }
+  .task-time { font-size: 0.68rem; font-weight: 700; margin-bottom: 2px; opacity: 0.8; }
+  .task-title { font-size: 0.82rem; font-weight: 600; line-height: 1.3; }
+  .task-actions { position: absolute; top: 5px; right: 5px; display: none; gap: 3px; }
+  .task:hover .task-actions { display: flex; }
+  .task-btn { background: rgba(0,0,0,0.3); border: none; color: var(--t1); border-radius: 4px; width: 20px; height: 20px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .task-btn:hover { background: rgba(0,0,0,0.6); }
+
+  /* Category colors */
+  .cat-prospeccao  { background: rgba(45,110,232,0.18);  border-color: var(--blue);   }
+  .cat-followup    { background: rgba(244,144,27,0.18);  border-color: var(--orange); }
+  .cat-reuniao     { background: rgba(124,58,237,0.18);  border-color: var(--purple); }
+  .cat-fechamento  { background: rgba(5,150,105,0.18);   border-color: var(--green);  }
+  .cat-admin       { background: rgba(8,145,178,0.18);   border-color: var(--cyan);   }
+  .cat-outro       { background: rgba(100,116,139,0.18); border-color: var(--t3);     }
+  .cat-prospeccao .task-time  { color: #93c5fd; }
+  .cat-followup .task-time    { color: #fcd34d; }
+  .cat-reuniao .task-time     { color: #c4b5fd; }
+  .cat-fechamento .task-time  { color: #6ee7b7; }
+  .cat-admin .task-time       { color: #67e8f9; }
+  .cat-outro .task-time       { color: var(--t3); }
+
+  /* MODAL */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 440px; padding: 24px; }
+  .modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 18px; color: var(--t1); }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--t3); margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 11px; color: var(--t1); font-size: 0.88rem; font-family: inherit;
+    transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--orange); }
+  .form-group select option { background: var(--bg2); }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  .btn-cancel { background: var(--card); border: 1px solid var(--border); color: var(--t2); border-radius: 8px; padding: 8px 16px; font-size: 0.85rem; cursor: pointer; }
+  .btn-save { background: var(--orange); color: #000; border: none; border-radius: 8px; padding: 8px 20px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+  .btn-save:hover { background: #e07e0a; }
+  .btn-delete { background: rgba(239,68,68,0.15); border: 1px solid var(--red); color: var(--red); border-radius: 8px; padding: 8px 14px; font-size: 0.85rem; cursor: pointer; margin-right: auto; }
+
+  /* STATS BAR */
+  .stats { display: flex; gap: 14px; padding: 10px 24px 0; flex-wrap: wrap; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 8px 16px; display: flex; align-items: center; gap: 8px; }
+  .stat-num { font-size: 1.2rem; font-weight: 800; }
+  .stat-lbl { font-size: 0.7rem; color: var(--t3); line-height: 1.3; }
+  .stat-num.orange { color: var(--orange); }
+  .stat-num.green  { color: var(--green); }
+  .stat-num.blue   { color: var(--blue); }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 20px 10px; color: var(--t3); font-size: 0.75rem; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { padding: 0 24px 14px; }
+  .progress-bar-bg { background: var(--card); border-radius: 20px; height: 6px; overflow: hidden; margin-top: 6px; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--green)); border-radius: 20px; transition: width .4s; }
+  .progress-label { font-size: 0.72rem; color: var(--t3); display: flex; justify-content: space-between; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: #fff; padding: 10px 18px; border-radius: 9px; font-size: 0.85rem; font-weight: 600; z-index: 300; opacity: 0; transform: translateY(10px); transition: all .25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Agenda <span>Produtiva</span></div>
+  <div class="week-nav">
+    <button onclick="changeWeek(-1)">&#8592; Anterior</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button onclick="changeWeek(1)">Próxima &#8594;</button>
+    <button onclick="goToday()">Hoje</button>
+  </div>
+  <button class="btn-add" onclick="openModal()">+ Nova Tarefa</button>
+</header>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:#2D6EE8"></div> Prospecção</div>
+  <div class="leg"><div class="leg-dot" style="background:#F4901B"></div> Follow-up</div>
+  <div class="leg"><div class="leg-dot" style="background:#7C3AED"></div> Reunião</div>
+  <div class="leg"><div class="leg-dot" style="background:#059669"></div> Fechamento</div>
+  <div class="leg"><div class="leg-dot" style="background:#0891B2"></div> Admin/CRM</div>
+  <div class="leg"><div class="leg-dot" style="background:#64748B"></div> Outro</div>
+</div>
+
+<!-- STATS -->
+<div class="stats" id="statsBar"></div>
+
+<!-- PROGRESS -->
+<div class="progress-wrap" id="progressWrap" style="display:none">
+  <div class="progress-label"><span>Progresso da semana</span><span id="progressTxt"></span></div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+</div>
+
+<!-- WEEK GRID -->
+<div class="grid-wrap">
+  <div class="week-grid" id="weekGrid"></div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2 id="modalTitle">Nova Tarefa</h2>
+    <div class="form-group">
+      <label>Título da Tarefa *</label>
+      <input type="text" id="fTitle" placeholder="Ex: Ligar para João Silva" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Dia da Semana *</label>
+        <select id="fDay">
+          <option value="0">Segunda-feira</option>
+          <option value="1">Terça-feira</option>
+          <option value="2">Quarta-feira</option>
+          <option value="3">Quinta-feira</option>
+          <option value="4">Sexta-feira</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Horário</label>
+        <input type="time" id="fTime" value="09:00" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Categoria</label>
+      <select id="fCat">
+        <option value="prospeccao">Prospecção</option>
+        <option value="followup">Follow-up</option>
+        <option value="reuniao">Reunião</option>
+        <option value="fechamento">Fechamento</option>
+        <option value="admin">Admin / CRM</option>
+        <option value="outro">Outro</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Observações</label>
+      <textarea id="fNote" placeholder="Detalhes opcionais..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-delete" id="btnDelete" onclick="deleteTask()" style="display:none">Excluir</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveTask()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const DAY_NAMES = ['Segunda','Terça','Quarta','Quinta','Sexta'];
+const CAT_LABELS = { prospeccao:'Prospecção', followup:'Follow-up', reuniao:'Reunião', fechamento:'Fechamento', admin:'Admin/CRM', outro:'Outro' };
+
+let tasks = JSON.parse(localStorage.getItem('agenda_tasks') || '[]');
+let weekOffset = 0;
+let editingId = null;
+
+// ── WEEK UTILS ────────────────────────────────────────────
+function getWeekStart(offset = 0) {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  monday.setHours(0,0,0,0);
+  return monday;
+}
+
+function getWeekDates(offset = 0) {
+  const mon = getWeekStart(offset);
+  return Array.from({length:5}, (_,i) => {
+    const d = new Date(mon); d.setDate(mon.getDate()+i); return d;
+  });
+}
+
+function fmtDate(d) {
+  return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+}
+
+function dateKey(d) {
+  return d.toISOString().slice(0,10); // YYYY-MM-DD
+}
+
+function todayKey() { return dateKey(new Date()); }
+
+// ── RENDER ────────────────────────────────────────────────
+function render() {
+  const dates = getWeekDates(weekOffset);
+  const mon = dates[0], fri = dates[4];
+  document.getElementById('weekLabel').textContent =
+    `${fmtDate(mon)} — ${fmtDate(fri)}`;
+
+  // Stats
+  const weekKeys = dates.map(dateKey);
+  const weekTasks = tasks.filter(t => weekKeys.includes(t.dateKey));
+  const done = weekTasks.filter(t => t.done).length;
+  const total = weekTasks.length;
+  const cats = {};
+  weekTasks.forEach(t => { cats[t.cat] = (cats[t.cat]||0)+1; });
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat"><div class="stat-num blue">${total}</div><div class="stat-lbl">tarefas<br>na semana</div></div>
+    <div class="stat"><div class="stat-num green">${done}</div><div class="stat-lbl">concluídas</div></div>
+    <div class="stat"><div class="stat-num orange">${total-done}</div><div class="stat-lbl">pendentes</div></div>
+    ${cats.prospeccao ? `<div class="stat"><div class="stat-num" style="color:#93c5fd">${cats.prospeccao}</div><div class="stat-lbl">prospecções</div></div>` : ''}
+    ${cats.followup   ? `<div class="stat"><div class="stat-num" style="color:#fcd34d">${cats.followup}</div><div class="stat-lbl">follow-ups</div></div>` : ''}
+    ${cats.fechamento ? `<div class="stat"><div class="stat-num" style="color:#6ee7b7">${cats.fechamento}</div><div class="stat-lbl">fechamentos</div></div>` : ''}
+  `;
+
+  // Progress
+  if (total > 0) {
+    const pct = Math.round(done/total*100);
+    document.getElementById('progressWrap').style.display = 'block';
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressTxt').textContent = `${done}/${total} concluídas (${pct}%)`;
+  } else {
+    document.getElementById('progressWrap').style.display = 'none';
+  }
+
+  // Grid
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = '';
+  dates.forEach((date, i) => {
+    const dk = dateKey(date);
+    const isToday = dk === todayKey();
+    const dayTasks = tasks
+      .filter(t => t.dateKey === dk)
+      .sort((a,b) => (a.time||'').localeCompare(b.time||''));
+
+    const col = document.createElement('div');
+    col.className = 'day-col';
+    col.innerHTML = `
+      <div class="day-header ${isToday?'today':''}">
+        <div class="day-name">${DAY_NAMES[i]}</div>
+        <div class="day-date">${fmtDate(date)}${isToday?' · Hoje':''}</div>
+      </div>
+      <div class="day-tasks" id="tasks-${dk}">
+        ${dayTasks.length === 0 ? '<div class="empty">Sem tarefas</div>' : ''}
+        ${dayTasks.map(t => renderTask(t)).join('')}
+        <button class="btn-add-task" onclick="openModal(${i})">+ Adicionar tarefa</button>
+      </div>
+    `;
+    grid.appendChild(col);
+  });
+}
+
+function renderTask(t) {
+  return `<div class="task cat-${t.cat} ${t.done?'done':''}" onclick="openEditModal('${t.id}')">
+    <div class="task-actions">
+      <button class="task-btn" title="Concluir" onclick="toggleDone(event,'${t.id}')">&#10003;</button>
+    </div>
+    ${t.time ? `<div class="task-time">${t.time}</div>` : ''}
+    <div class="task-title">${escHtml(t.title)}</div>
+    ${t.note ? `<div style="font-size:.7rem;color:var(--t3);margin-top:3px">${escHtml(t.note)}</div>` : ''}
+  </div>`;
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── MODAL ─────────────────────────────────────────────────
+function openModal(dayIndex) {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Nova Tarefa';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fTime').value = '09:00';
+  document.getElementById('fCat').value = 'prospeccao';
+  document.getElementById('fNote').value = '';
+  document.getElementById('fDay').value = dayIndex !== undefined ? dayIndex : 0;
+  document.getElementById('btnDelete').style.display = 'none';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('fTitle').focus(), 100);
+}
+
+function openEditModal(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = 'Editar Tarefa';
+  document.getElementById('fTitle').value = t.title;
+  document.getElementById('fTime').value = t.time || '';
+  document.getElementById('fCat').value = t.cat;
+  document.getElementById('fNote').value = t.note || '';
+  // Find day index from dateKey
+  const dates = getWeekDates(weekOffset);
+  const idx = dates.findIndex(d => dateKey(d) === t.dateKey);
+  document.getElementById('fDay').value = idx >= 0 ? idx : 0;
+  document.getElementById('btnDelete').style.display = 'block';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editingId = null;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+// ── CRUD ──────────────────────────────────────────────────
+function saveTask() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { document.getElementById('fTitle').focus(); return; }
+  const dayIdx = parseInt(document.getElementById('fDay').value);
+  const dates = getWeekDates(weekOffset);
+  const dk = dateKey(dates[dayIdx]);
+
+  if (editingId) {
+    const t = tasks.find(x => x.id === editingId);
+    if (t) {
+      t.title = title;
+      t.time  = document.getElementById('fTime').value;
+      t.cat   = document.getElementById('fCat').value;
+      t.note  = document.getElementById('fNote').value.trim();
+      t.dateKey = dk;
+    }
+    showToast('Tarefa atualizada!');
+  } else {
+    tasks.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+      title, cat: document.getElementById('fCat').value,
+      time: document.getElementById('fTime').value,
+      note: document.getElementById('fNote').value.trim(),
+      dateKey: dk, done: false,
+      createdAt: new Date().toISOString()
+    });
+    showToast('Tarefa adicionada!');
+  }
+  save(); closeModal(); render();
+}
+
+function deleteTask() {
+  if (!editingId) return;
+  tasks = tasks.filter(x => x.id !== editingId);
+  save(); closeModal(); render();
+  showToast('Tarefa removida.');
+}
+
+function toggleDone(e, id) {
+  e.stopPropagation();
+  const t = tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; save(); render(); }
+}
+
+// ── WEEK NAV ──────────────────────────────────────────────
+function changeWeek(dir) { weekOffset += dir; render(); }
+function goToday() { weekOffset = 0; render(); }
+
+// ── PERSIST ───────────────────────────────────────────────
+function save() { localStorage.setItem('agenda_tasks', JSON.stringify(tasks)); }
+
+// ── TOAST ─────────────────────────────────────────────────
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && e.ctrlKey && document.getElementById('overlay').classList.contains('open')) saveTask();
+});
+
+render();
+</script>
+</body>
+</html>
